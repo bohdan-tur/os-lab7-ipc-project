@@ -2,18 +2,20 @@
 setlocal
 
 where cl >nul 2>nul
-if errorlevel 1 (
-    set "VCVARS="
-    for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2^>nul`) do (
-        set "VCVARS=%%i\VC\Auxiliary\Build\vcvars64.bat"
-    )
-    if defined VCVARS (
-        call "%VCVARS%" >nul
-    ) else (
-        echo [ERROR] MSVC compiler ^(cl.exe^) not found. Run from x64 Native Tools Command Prompt for VS.
-        exit /b 1
-    )
+if not errorlevel 1 goto :has_cl
+
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+set "VSINSTALL="
+if exist "%VSWHERE%" (
+    for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSINSTALL=%%i"
 )
+if not defined VSINSTALL (
+    echo [ERROR] MSVC compiler cl.exe not found. Run from x64 Native Tools Command Prompt for VS.
+    exit /b 1
+)
+call "%VSINSTALL%\VC\Auxiliary\Build\vcvars64.bat" >nul
+
+:has_cl
 
 if not exist out mkdir out
 
